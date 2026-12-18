@@ -1,0 +1,8 @@
+<?php
+require_once __DIR__.'/config.php';require_once __DIR__.'/includes/functions.php';require_admin();$pageTitle='Yönetim';
+if($_SERVER['REQUEST_METHOD']==='POST'){verify_csrf();$uid=(int)($_POST['user_id']??0);$role=$_POST['role']??'member';if(in_array($role,['member','admin'],true)&&$uid!==current_user()['id']){$s=$pdo->prepare("UPDATE users SET role=? WHERE id=?");$s->execute([$role,$uid]);flash('Kullanıcı rolü güncellendi.');}header('Location: admin.php');exit;}
+$users=$pdo->query("SELECT id,username,email,role,created_at FROM users ORDER BY created_at DESC")->fetchAll();$counts=$pdo->query("SELECT COUNT(*) users_count FROM users")->fetch();
+require __DIR__.'/includes/header.php';?>
+<section class="welcome-section"><h1>Yönetim Paneli</h1><p>Toplam üye: <?=e($counts['users_count'])?></p></section>
+<section class="settings-card"><h2>Kullanıcı Yönetimi</h2><div class="table-wrap"><table><thead><tr><th>Kullanıcı</th><th>E-posta</th><th>Rol</th><th>Rolü değiştir</th></tr></thead><tbody><?php foreach($users as $u):?><tr><td><?=e($u['username'])?></td><td><?=e($u['email'])?></td><td><?=e($u['role'])?></td><td><?php if($u['id']!==current_user()['id']):?><form method="post"><input type="hidden" name="csrf_token" value="<?=e(csrf_token())?>"><input type="hidden" name="user_id" value="<?=$u['id']?>"><select name="role"><option value="member">Üye</option><option value="admin" <?=$u['role']==='admin'?'selected':''?>>Admin</option></select><button>Kaydet</button></form><?php else:?>Kendi hesabın<?php endif;?></td></tr><?php endforeach;?></tbody></table></div></section>
+<?php require __DIR__.'/includes/footer.php';?>
